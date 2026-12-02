@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+
+import { PageLoader, SkeletonCard } from '@/components/common/Loaders'
 import {
   acknowledgeAlertApi,
   fetchAIAnalyticsApi,
@@ -52,10 +54,12 @@ export function AnalyticsPage() {
   const [alerts, setAlerts] = useState<SystemAlert[]>([])
   const [reports, setReports] = useState<ReportExecution[]>([])
 
+  const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
   async function loadDashboard() {
+    setIsLoading(true)
     setError(null)
     try {
       const [ov, pub, ai, mod, hlth, alts, reps] = await Promise.all([
@@ -79,6 +83,8 @@ export function AnalyticsPage() {
       setReports(reps)
     } catch {
       setError('Failed to load analytics and monitoring data.')
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -162,6 +168,18 @@ export function AnalyticsPage() {
           </button>
         ))}
       </div>
+
+      {isLoading && !overview && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+          <PageLoader label="Loading analytics & monitoring..." sublabel="Aggregating authoritative platform metrics" />
+        </div>
+      )}
 
       {tab === 'overview' && overview && (
         <div className="space-y-6">

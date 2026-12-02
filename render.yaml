@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: automated-job-posting-engine-api
+    runtime: python
+    rootDir: backend
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.1"
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: EXPOSE_API_DOCS
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: CELERY_BROKER_URL
+        sync: false
+      - key: CELERY_RESULT_BACKEND
+        sync: false
+      - key: INDEED_PRODUCTION_PUBLISHING_ENABLED
+        value: "false"
+      - key: PUBLISHING_PROVIDER
+        value: mock
+      - key: AI_PROVIDER
+        value: mock
+      - key: DOMAIN_PROVIDER
+        value: mock
+      - key: DNS_PROVIDER
+        value: mock
+      - key: EMAIL_PROVIDER
+        value: mock
