@@ -375,10 +375,18 @@ async def export_indeed_xml_feed(
         ET.SubElement(job_el, "jobtype").text = job.employment_type or ""
         ET.SubElement(job_el, "remotetype").text = job.work_arrangement or ""
         desc = ""
-        if version is not None and version.generated_text:
-            desc = version.generated_text
+        if version is not None and isinstance(version.structured_output, dict):
+            desc = str(
+                version.structured_output.get("summary")
+                or version.structured_output.get("description")
+                or ""
+            )
         elif isinstance(job.structured_data, dict):
-            desc = str(job.structured_data.get("summary") or job.structured_data.get("description") or "")
+            desc = str(
+                job.structured_data.get("summary")
+                or job.structured_data.get("description")
+                or ""
+            )
         ET.SubElement(job_el, "description").text = desc
 
     xml_bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
