@@ -13,9 +13,18 @@ from app.integrations.registries.registry_factory import seed_registry_sources
 from app.models.analytics import SystemAlert
 from app.models.company import Company, RegistrySource
 from app.models.domain import Domain, DomainOwnershipVerification
-from app.models.indeed import IndeedEmployerMapping
+from app.models.indeed import (
+    IndeedCareerSiteReadiness,
+    IndeedCommercialSubscription,
+    IndeedEmployerMapping,
+)
 from app.models.job_generation import Job, JobGenerationVersion
-from app.models.onboarding import CompanyVerification
+from app.models.onboarding import (
+    AuthorizationScope,
+    CompanyAuthorization,
+    CompanyRepresentative,
+    CompanyVerification,
+)
 from app.models.orchestration import WorkflowDefinition
 from app.models.publishing import JobApproval, JobPublishingRequest
 from app.models.rbac import Role, UserRole
@@ -173,7 +182,100 @@ async def seed_demo_data() -> None:
                 )
             )
 
-        # 4. Indeed Employer Mapping
+        # 4. Authorization, Subscription, Career Site & Indeed Employer Mapping
+        rep = (
+            await db.execute(
+                select(CompanyRepresentative).where(
+                    CompanyRepresentative.company_id == apex.id,
+                    CompanyRepresentative.business_email == "rep@apexfintech-demo.example",
+                )
+            )
+        ).scalar_one_or_none()
+        if rep is None:
+            rep = CompanyRepresentative(
+                company_id=apex.id,
+                full_name="Alice Sterling",
+                business_email="rep@apexfintech-demo.example",
+                job_title="Head of Talent",
+                representative_type="DIRECTOR",
+                identity_verification_status="VERIFIED",
+                authority_verification_status="VERIFIED",
+                reviewed_by=ops_mgr.id,
+                reviewed_at=datetime.now(UTC),
+            )
+            db.add(rep)
+            await db.flush()
+
+        auth = (
+            await db.execute(
+                select(CompanyAuthorization).where(
+                    CompanyAuthorization.authorization_reference == "DEMO-AUTH-APEX-001"
+                )
+            )
+        ).scalar_one_or_none()
+        if auth is None:
+            auth = CompanyAuthorization(
+                company_id=apex.id,
+                representative_id=rep.id,
+                authorization_reference="DEMO-AUTH-APEX-001",
+                authorization_status="APPROVED",
+                authorization_version="2026-12.v1",
+                authorization_method="PORTAL_SUBMISSION",
+                reviewed_by=ops_mgr.id,
+                reviewed_at=datetime.now(UTC),
+                authorized_at=datetime.now(UTC),
+            )
+            db.add(auth)
+            await db.flush()
+            db.add(
+                AuthorizationScope(
+                    authorization_id=auth.id,
+                    scope_code="INDEED_DATA_SHARING",
+                    is_granted=True,
+                    granted_at=datetime.now(UTC),
+                )
+            )
+
+        sub = (
+            await db.execute(
+                select(IndeedCommercialSubscription).where(
+                    IndeedCommercialSubscription.company_id == apex.id
+                )
+            )
+        ).scalar_one_or_none()
+        if sub is None:
+            db.add(
+                IndeedCommercialSubscription(
+                    company_id=apex.id,
+                    subscription_status="ACTIVE_PAID",
+                    source_system="DEMO_BILLING",
+                    source_reference="DEMO-SUB-APEX-001",
+                    verified_at=datetime.now(UTC),
+                )
+            )
+
+        career_site = (
+            await db.execute(
+                select(IndeedCareerSiteReadiness).where(
+                    IndeedCareerSiteReadiness.company_id == apex.id
+                )
+            )
+        ).scalar_one_or_none()
+        if career_site is None:
+            db.add(
+                IndeedCareerSiteReadiness(
+                    company_id=apex.id,
+                    domain_id=dom_apex.id,
+                    career_site_url="https://apexfintech-demo.example/careers",
+                    career_site_status="READY",
+                    ownership_verified=True,
+                    publicly_accessible=True,
+                    is_job_source_of_truth=True,
+                    last_checked_at=datetime.now(UTC),
+                    last_validated_at=datetime.now(UTC),
+                )
+            )
+
         emp_map = (
             await db.execute(
                 select(IndeedEmployerMapping).where(
@@ -189,11 +291,13 @@ async def seed_demo_data() -> None:
                     indeed_employer_id="MOCK-EMP-APEX-01",
                     employer_display_name=apex.legal_name,
                     employer_type="DIRECT_EMPLOYER",
-                    mapping_status="APPROVED",
+                    mapping_status="MAPPED",
                     mapping_source="DEMO_SEED",
                     approved_by=ops_mgr.id,
                 )
             )
+        elif emp_map.mapping_status != "MAPPED":
+            emp_map.mapping_status = "MAPPED"
 
         # 5. Jobs across full lifecycle
         # 5a. Published Job

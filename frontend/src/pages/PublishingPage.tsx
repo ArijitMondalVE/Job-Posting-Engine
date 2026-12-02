@@ -98,8 +98,11 @@ export function PublishingPage() {
       await loadWorkspace()
       const updatedStatus = await getJobPublishingStatusApi(selectedJobId)
       setPubStatus(updatedStatus)
-    } catch {
-      setError('Publishing request blocked or failed.')
+    } catch (err: unknown) {
+      const detail =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+        'Publishing request blocked or failed.'
+      setError(typeof detail === 'string' ? detail : 'Publishing request blocked or failed.')
     }
   }
 
