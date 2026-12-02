@@ -110,9 +110,13 @@ class Settings(BaseSettings):
     @property
     def allowed_origins_list(self) -> list[str]:
         """Return deduplicated list of approved CORS origins."""
-        origins = [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
-        if self.FRONTEND_URL and self.FRONTEND_URL not in origins:
-            origins.append(self.FRONTEND_URL)
+        origins = [
+            o.strip().rstrip("/") for o in self.ALLOWED_ORIGINS.split(",") if o.strip()
+        ]
+        if self.FRONTEND_URL:
+            frontend = self.FRONTEND_URL.strip().rstrip("/")
+            if frontend and frontend not in origins:
+                origins.append(frontend)
         if self.ENVIRONMENT.lower() != "production":
             for origin in list(origins):
                 if "localhost" in origin:

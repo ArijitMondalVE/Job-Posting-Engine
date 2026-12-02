@@ -30,7 +30,7 @@ function readCookie(name: string): string | null {
 
 export const apiClient = axios.create({
   baseURL: apiBaseUrl,
-  timeout: 30000,
+  timeout: 60000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -144,5 +144,35 @@ export async function forgotPasswordApi(email: string): Promise<{ message: strin
 
 export async function resetPasswordApi(payload: ResetPasswordPayload): Promise<{ message: string }> {
   const { data } = await apiClient.post<{ message: string }>('/auth/reset-password', payload)
+  return data
+}
+
+export interface RbacRole {
+  id: string
+  name: string
+  description: string
+}
+
+export async function fetchRbacRolesApi(): Promise<RbacRole[]> {
+  const { data } = await apiClient.get<RbacRole[]>('/rbac/roles')
+  return data
+}
+
+export async function fetchRbacUsersApi(): Promise<AuthUser[]> {
+  const { data } = await apiClient.get<AuthUser[]>('/rbac/users')
+  return data
+}
+
+export async function assignUserRoleApi(userId: string, roleName: string): Promise<AuthUser> {
+  const { data } = await apiClient.post<AuthUser>(`/rbac/users/${userId}/roles`, {
+    role_name: roleName,
+  })
+  return data
+}
+
+export async function removeUserRoleApi(userId: string, roleName: string): Promise<AuthUser> {
+  const { data } = await apiClient.delete<AuthUser>(
+    `/rbac/users/${userId}/roles/${encodeURIComponent(roleName)}`,
+  )
   return data
 }
