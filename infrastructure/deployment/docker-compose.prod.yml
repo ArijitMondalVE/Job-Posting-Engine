@@ -1,0 +1,21 @@
+# Production overrides: do not expose Redis ports publicly, disable --reload, use multiple workers.
+services:
+  redis:
+    ports: !reset []
+
+  backend:
+    environment:
+      ENVIRONMENT: production
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4"
+    volumes: !reset []
+
+  celery_worker:
+    environment:
+      ENVIRONMENT: production
+    volumes: !reset []
+
+  celery_beat:
+    environment:
+      ENVIRONMENT: production
+    volumes: !reset []
