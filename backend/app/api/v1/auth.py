@@ -42,6 +42,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 def _set_auth_cookies(response: Response, refresh_token: str, settings: Settings) -> None:
     max_age = settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
+    csrf_value = generate_csrf_token()
     response.set_cookie(
         key="refresh_token",
         value=refresh_token,
@@ -54,7 +55,7 @@ def _set_auth_cookies(response: Response, refresh_token: str, settings: Settings
     )
     response.set_cookie(
         key="csrf_token",
-        value=generate_csrf_token(),
+        value=csrf_value,
         httponly=False,
         secure=settings.COOKIE_SECURE,
         samesite=settings.COOKIE_SAMESITE,
@@ -62,6 +63,7 @@ def _set_auth_cookies(response: Response, refresh_token: str, settings: Settings
         max_age=max_age,
         path="/",
     )
+    response.headers["X-CSRF-Token"] = csrf_value
 
 
 def _clear_auth_cookies(response: Response, settings: Settings) -> None:

@@ -51,6 +51,7 @@ def create_app() -> FastAPI:
             "X-CSRF-Token",
             "X-Request-ID",
         ],
+        expose_headers=["X-CSRF-Token", "X-Request-ID"],
     )
 
     register_exception_handlers(app)

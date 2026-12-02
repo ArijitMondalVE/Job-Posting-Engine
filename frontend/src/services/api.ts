@@ -28,6 +28,26 @@ function readCookie(name: string): string | null {
   return null
 }
 
+const CSRF_STORAGE_KEY = 'job_engine_csrf_token'
+
+function getStoredCsrfToken(): string | null {
+  const fromCookie = readCookie('csrf_token')
+  if (fromCookie) return fromCookie
+  if (typeof sessionStorage !== 'undefined') {
+    return sessionStorage.getItem(CSRF_STORAGE_KEY)
+  }
+  return null
+}
+
+function setStoredCsrfToken(token: string | null): void {
+  if (typeof sessionStorage === 'undefined') return
+  if (token) {
+    sessionStorage.setItem(CSRF_STORAGE_KEY, token)
+  } else {
+    sessionStorage.removeItem(CSRF_STORAGE_KEY)
+  }
+}
+
 export const apiClient = axios.create({
   baseURL: apiBaseUrl,
   timeout: 60000,
@@ -44,7 +64,7 @@ apiClient.interceptors.request.use((config) => {
   }
   const method = (config.method || 'get').toUpperCase()
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const csrf = readCookie('csrf_token')
+    const csrf = getStoredCsrfToken()
     if (csrf) {
       config.headers['X-CSRF-Token'] = csrf
     }
@@ -70,7 +90,13 @@ export async function refreshSessionApi(): Promise<TokenResponse> {
 }
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const csrfHeader = response.headers?.['x-csrf-token']
+    if (typeof csrfHeader === 'string' && csrfHeader) {
+      setStoredCsrfToken(csrfHeader)
+    }
+    return response
+  },
   async (error) => {
     const originalRequest = error.config
     if (
@@ -119,7 +145,11 @@ export async function registerApi(payload: RegisterPayload): Promise<AuthUser> {
 }
 
 export async function logoutApi(): Promise<void> {
-  await apiClient.post('/auth/logout', {})
+  try {
+    await apiClient.post('/auth/logout', {})
+  } finally {
+    setStoredCsrfToken(null)
+  }
 }
 
 export async function fetchMeApi(): Promise<AuthUser> {
