@@ -334,7 +334,7 @@ async def seed_demo_data() -> None:
                 structured_output=job_pub.structured_data,
                 provenance_metadata={"source": "demo_seed", "verified_policy": True},
                 provider_metadata={"provider": "mock", "model": "demo-template"},
-                validation_result={"valid": True, "warnings": []},
+                validation_result={"is_valid": True, "warnings": []},
                 quality_score=92,
                 created_by=job_mgr.id,
             )
@@ -408,7 +408,7 @@ async def seed_demo_data() -> None:
                 structured_output=job_unk.structured_data,
                 provenance_metadata={"source": "demo_seed", "verified_policy": True},
                 provider_metadata={"provider": "mock", "model": "demo-template"},
-                validation_result={"valid": True, "warnings": []},
+                validation_result={"is_valid": True, "warnings": []},
                 quality_score=88,
                 created_by=job_mgr.id,
             )
@@ -480,7 +480,7 @@ async def seed_demo_data() -> None:
                 structured_output=job_pend.structured_data,
                 provenance_metadata={"source": "demo_seed"},
                 provider_metadata={"provider": "mock", "model": "demo-template"},
-                validation_result={"valid": True, "warnings": []},
+                validation_result={"is_valid": True, "warnings": []},
                 quality_score=85,
                 created_by=job_mgr.id,
             )
@@ -497,6 +497,17 @@ async def seed_demo_data() -> None:
                     quality_score_snapshot=85,
                 )
             )
+        else:
+            existing_versions = (
+                await db.execute(
+                    select(JobGenerationVersion).where(
+                        JobGenerationVersion.job_id.in_([job_pub.id, job_unk.id, job_pend.id])
+                    )
+                )
+            ).scalars().all()
+            for v in existing_versions:
+                if (v.validation_result or {}).get("is_valid") is not True:
+                    v.validation_result = {"is_valid": True, "warnings": []}
 
         # 6. Automation Workflow Definition
         wf = (

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+
+import { Spinner } from '@/components/common/Loaders'
 import { listJobsApi } from '@/services/jobGenerationApi'
 import {
   createPublishingRequestApi,
@@ -28,6 +30,7 @@ export function PublishingPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [previewReq, setPreviewReq] = useState<JobPublishingRequestRecord | null>(null)
   const [loading, setLoading] = useState(false)
+  const [isPublishing, setIsPublishing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -83,6 +86,7 @@ export function PublishingPage() {
     setError(null)
     setMessage(null)
     setConfirmOpen(false)
+    setIsPublishing(true)
     try {
       const res = await createPublishingRequestApi(selectedJobId, {
         confirmed_by_user: true,
@@ -92,9 +96,14 @@ export function PublishingPage() {
         res.publishing_request.environment === 'mock'
           ? 'Mock Environment (not posted to Indeed)'
           : res.publishing_request.environment
-      setMessage(
-        `Publishing request ${res.publishing_request.request_status} [${envLabel}].`,
-      )
+      const jobTitle = selectedJob?.title || 'Job'
+      if (res.publishing_request.request_status === 'PUBLISHED') {
+        setMessage(`Successfully published "${jobTitle}" [${envLabel}].`)
+      } else {
+        setMessage(
+          `Publishing request ${res.publishing_request.request_status} [${envLabel}].`,
+        )
+      }
       await loadWorkspace()
       const updatedStatus = await getJobPublishingStatusApi(selectedJobId)
       setPubStatus(updatedStatus)
@@ -103,6 +112,8 @@ export function PublishingPage() {
         (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
         'Publishing request blocked or failed.'
       setError(typeof detail === 'string' ? detail : 'Publishing request blocked or failed.')
+    } finally {
+      setIsPublishing(false)
     }
   }
 
@@ -169,6 +180,15 @@ export function PublishingPage() {
         </button>
       </div>
 
+      {isPublishing && (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-medium text-indigo-800"
+        >
+          <Spinner size="sm" />
+          <span>Publishing job and updating status...</span>
+        </div>
+      )}
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
@@ -235,11 +255,18 @@ export function PublishingPage() {
             </button>
             <button
               type="button"
-              disabled={!selectedJobId || loading}
+              disabled={!selectedJobId || loading || isPublishing}
               onClick={() => setConfirmOpen(true)}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
             >
-              Request Publishing
+              {isPublishing ? (
+                <>
+                  <Spinner size="sm" className="border-white/30 border-t-white" />
+                  <span>Publishing...</span>
+                </>
+              ) : (
+                'Request Publishing'
+              )}
             </button>
             {selectedJob?.status === 'PUBLISHED' && (
               <button
