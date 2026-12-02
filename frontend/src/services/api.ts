@@ -33,18 +33,18 @@ const CSRF_STORAGE_KEY = 'job_engine_csrf_token'
 function getStoredCsrfToken(): string | null {
   const fromCookie = readCookie('csrf_token')
   if (fromCookie) return fromCookie
-  if (typeof sessionStorage !== 'undefined') {
-    return sessionStorage.getItem(CSRF_STORAGE_KEY)
+  if (typeof localStorage !== 'undefined') {
+    return localStorage.getItem(CSRF_STORAGE_KEY)
   }
   return null
 }
 
 function setStoredCsrfToken(token: string | null): void {
-  if (typeof sessionStorage === 'undefined') return
+  if (typeof localStorage === 'undefined') return
   if (token) {
-    sessionStorage.setItem(CSRF_STORAGE_KEY, token)
+    localStorage.setItem(CSRF_STORAGE_KEY, token)
   } else {
-    sessionStorage.removeItem(CSRF_STORAGE_KEY)
+    localStorage.removeItem(CSRF_STORAGE_KEY)
   }
 }
 
