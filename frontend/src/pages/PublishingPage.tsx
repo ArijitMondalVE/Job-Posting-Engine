@@ -4,6 +4,7 @@ import {
   createPublishingRequestApi,
   evaluatePublishingEligibilityApi,
   expireJobApi,
+  fetchIndeedXmlFeedApi,
   getJobPublishingStatusApi,
   listPublishingRequestsApi,
   reconcilePublishingRequestApi,
@@ -25,6 +26,7 @@ export function PublishingPage() {
   const [pubStatus, setPubStatus] = useState<JobPublishingStatusResponse | null>(null)
   const [requests, setRequests] = useState<JobPublishingRequestRecord[]>([])
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [previewReq, setPreviewReq] = useState<JobPublishingRequestRecord | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -124,17 +126,44 @@ export function PublishingPage() {
     }
   }
 
+  async function handleDownloadXmlFeed() {
+    setError(null)
+    setMessage(null)
+    try {
+      const xml = await fetchIndeedXmlFeedApi()
+      const blob = new Blob([xml], { type: 'application/xml' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'indeed-feed.xml'
+      a.click()
+      URL.revokeObjectURL(url)
+      setMessage('Downloaded Indeed-compatible XML feed (indeed-feed.xml).')
+    } catch {
+      setError('Failed to export Indeed XML feed.')
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Controlled Publishing Workspace
-        </h1>
-        <p className="text-sm text-slate-600">
-          Evaluate company, Indeed partner, and exact-version eligibility before
-          submitting explicit user-confirmed publishing requests. Mock results never
-          represent live Indeed postings.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">
+            Controlled Publishing Workspace
+          </h1>
+          <p className="text-sm text-slate-600">
+            Evaluate company, Indeed partner, and exact-version eligibility before
+            submitting explicit user-confirmed publishing requests. Mock results never
+            represent live Indeed postings.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleDownloadXmlFeed()}
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-xs hover:bg-slate-50"
+        >
+          Export Indeed XML Feed
+        </button>
       </div>
 
       {error && (
@@ -292,15 +321,26 @@ export function PublishingPage() {
                       {req.error_message_safe ? ` · ${req.error_message_safe}` : ''}
                     </div>
                   </div>
-                  {req.request_status === 'PUBLISH_STATUS_UNKNOWN' && (
-                    <button
-                      type="button"
-                      onClick={() => void handleReconcile(req.id)}
-                      className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1 font-medium text-amber-800 hover:bg-amber-100"
-                    >
-                      Reconcile Outcome
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {req.request_status === 'PUBLISHED' && (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewReq(req)}
+                        className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 font-medium text-indigo-700 hover:bg-indigo-100"
+                      >
+                        Preview Listing
+                      </button>
+                    )}
+                    {req.request_status === 'PUBLISH_STATUS_UNKNOWN' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleReconcile(req.id)}
+                        className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1 font-medium text-amber-800 hover:bg-amber-100"
+                      >
+                        Reconcile Outcome
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))
             )}
@@ -344,6 +384,52 @@ export function PublishingPage() {
               >
                 Confirm & Submit
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {previewReq && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
+          <div className="w-full max-w-lg rounded-xl bg-white p-6 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                  Demo / {previewReq.provider.toUpperCase()} Career-Site Preview
+                </span>
+                <h3 className="mt-1 text-lg font-semibold text-slate-900">
+                  {jobs.find((j) => j.id === previewReq.job_id)?.title || 'Published Job Listing'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewReq(null)}
+                className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700"
+              >
+                Close
+              </button>
+            </div>
+            <div className="space-y-2 text-xs text-slate-600">
+              <div>
+                <span className="font-semibold text-slate-800">Reference ID:</span>{' '}
+                <span className="font-mono">{previewReq.id}</span>
+              </div>
+              <div>
+                <span className="font-semibold text-slate-800">Location:</span>{' '}
+                {jobs.find((j) => j.id === previewReq.job_id)?.location || 'Not specified'} ·{' '}
+                {jobs.find((j) => j.id === previewReq.job_id)?.work_arrangement || 'ONSITE'}
+              </div>
+              <div>
+                <span className="font-semibold text-slate-800">Employment Type:</span>{' '}
+                {jobs.find((j) => j.id === previewReq.job_id)?.employment_type || 'FULL_TIME'}
+              </div>
+              <p className="rounded-lg bg-slate-50 p-3 text-slate-700 leading-relaxed">
+                This listing is exported in the standard Indeed XML Feed format (`/api/v1/publishing/indeed-feed.xml`) and simulated via the {previewReq.provider.toUpperCase()} adapter without live Indeed ATS partner credentials.
+              </p>
             </div>
           </div>
         </div>

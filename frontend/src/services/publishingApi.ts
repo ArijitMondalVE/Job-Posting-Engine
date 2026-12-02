@@ -140,3 +140,11 @@ export async function expireJobApi(
   )
   return data
 }
+
+export async function fetchIndeedXmlFeedApi(companyId?: string): Promise<string> {
+  const { data } = await apiClient.get<string>('/publishing/indeed-feed.xml', {
+    params: companyId ? { company_id: companyId } : undefined,
+    responseType: 'text',
+  })
+  return data
+}
