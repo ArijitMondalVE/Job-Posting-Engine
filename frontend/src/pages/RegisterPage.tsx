@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Spinner } from '@/components/common/Loaders'
+import { TurnstileWidget } from '@/components/common/TurnstileWidget'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { registerApi } from '@/services/api'
@@ -12,6 +13,7 @@ export function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -36,7 +38,12 @@ export function RegisterPage() {
 
     setIsSubmitting(true)
     try {
-      await registerApi({ full_name: fullName.trim(), email: email.trim(), password })
+      await registerApi({
+        full_name: fullName.trim(),
+        email: email.trim(),
+        password,
+        ...(captchaToken ? { captcha_token: captchaToken } : {}),
+      })
       setSuccess('Account created successfully. You can now sign in.')
       setPassword('')
     } catch (err: unknown) {
@@ -172,6 +179,8 @@ export function RegisterPage() {
                   Already have an account? Sign in
                 </Link>
               </div>
+
+              <TurnstileWidget onToken={setCaptchaToken} />
 
               <Button type="submit" className="h-10 w-full font-semibold" disabled={isSubmitting}>
                 {isSubmitting ? (

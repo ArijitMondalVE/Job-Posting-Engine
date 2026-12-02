@@ -30,12 +30,14 @@ export interface SessionInfo {
 export interface LoginPayload {
   email: string
   password: string
+  captcha_token?: string
 }
 
 export interface RegisterPayload {
   full_name: string
   email: string
   password: string
+  captcha_token?: string
 }
 
 export interface ChangePasswordPayload {

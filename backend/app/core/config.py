@@ -106,6 +106,8 @@ class Settings(BaseSettings):
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
     MAX_REQUEST_BODY_BYTES: int = 15_728_640
     SCHEDULED_REPORT_DELIVERY_ENABLED: bool = False
+    TURNSTILE_ENABLED: bool = False
+    TURNSTILE_SECRET_KEY: str = ""
 
     @property
     def allowed_origins_list(self) -> list[str]:

@@ -9,6 +9,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import AppException
 from app.core.security import generate_csrf_token
 from app.core.security_middleware import enforce_auth_rate_limit
+from app.core.turnstile import verify_turnstile_token
 from app.database.session import get_db
 from app.models.session import RefreshSession
 from app.models.user import User
@@ -96,6 +97,7 @@ async def register(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> UserResponse:
     ip, ua = _client_meta(request)
+    await verify_turnstile_token(payload.captcha_token, remote_ip=ip, settings=settings)
     user = await register_user(db, payload, settings=settings, ip_address=ip, user_agent=ua)
     return build_user_response(user)
 
@@ -114,6 +116,7 @@ async def login(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> TokenResponse:
     ip, ua = _client_meta(request)
+    await verify_turnstile_token(payload.captcha_token, remote_ip=ip, settings=settings)
     token_response, refresh_token = await authenticate_user(
         db, payload, settings=settings, ip_address=ip, user_agent=ua
     )
@@ -229,6 +232,7 @@ async def forgot_password(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> MessageResponse:
     ip, ua = _client_meta(request)
+    await verify_turnstile_token(payload.captcha_token, remote_ip=ip, settings=settings)
     await request_password_reset(
         db, email=payload.email, settings=settings, ip_address=ip, user_agent=ua
     )

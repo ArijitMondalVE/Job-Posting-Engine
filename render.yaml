@@ -48,3 +48,7 @@ services:
         value: mock
       - key: EMAIL_PROVIDER
         value: mock
+      - key: TURNSTILE_ENABLED
+        value: "false"
+      - key: TURNSTILE_SECRET_KEY
+        sync: false

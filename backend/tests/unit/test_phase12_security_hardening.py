@@ -58,3 +58,17 @@ def test_sliding_window_rate_limiter_blocks_excess_requests() -> None:
     with pytest.raises(HTTPException) as exc_info:
         limiter.check("127.0.0.1:/api/v1/auth/login", max_requests=2, window_seconds=60)
     assert exc_info.value.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_turnstile_verification_respects_enabled_flag() -> None:
+    from app.core.exceptions import AppException
+    from app.core.turnstile import verify_turnstile_token
+
+    disabled = Settings(TURNSTILE_ENABLED=False)
+    await verify_turnstile_token(None, remote_ip="127.0.0.1", settings=disabled)
+
+    enabled_missing = Settings(TURNSTILE_ENABLED=True, TURNSTILE_SECRET_KEY="sec-key")
+    with pytest.raises(AppException) as exc_info:
+        await verify_turnstile_token("", remote_ip="127.0.0.1", settings=enabled_missing)
+    assert exc_info.value.status_code == 400

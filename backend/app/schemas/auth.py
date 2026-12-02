@@ -16,6 +16,7 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     full_name: str = Field(min_length=2, max_length=200)
     password: str = Field(min_length=8, max_length=128)
+    captcha_token: str | None = None
 
     @field_validator("password")
     @classmethod
@@ -26,6 +27,7 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    captcha_token: str | None = None
 
 
 class RefreshRequest(BaseModel):
@@ -48,6 +50,7 @@ class ChangePasswordRequest(BaseModel):
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
+    captcha_token: str | None = None
 
 
 class ResetPasswordRequest(BaseModel):

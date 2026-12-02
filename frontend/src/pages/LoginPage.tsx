@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { Spinner } from '@/components/common/Loaders'
+import { TurnstileWidget } from '@/components/common/TurnstileWidget'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { loginApi } from '@/services/api'
@@ -16,6 +17,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -36,7 +38,11 @@ export function LoginPage() {
 
     setIsSubmitting(true)
     try {
-      const res = await loginApi({ email: email.trim(), password })
+      const res = await loginApi({
+        email: email.trim(),
+        password,
+        ...(captchaToken ? { captcha_token: captchaToken } : {}),
+      })
       setAuth(res.user, res.access_token)
       navigate(from, { replace: true })
     } catch (err: unknown) {
@@ -158,6 +164,8 @@ export function LoginPage() {
                   Create account
                 </Link>
               </div>
+
+              <TurnstileWidget onToken={setCaptchaToken} />
 
               <Button type="submit" className="h-10 w-full font-semibold" disabled={isSubmitting}>
                 {isSubmitting ? (
